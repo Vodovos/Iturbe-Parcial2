@@ -43,10 +43,8 @@ public class PlayerController : MonoBehaviour
         rb = GetComponent<Rigidbody>();
         if (mainCamera == null) mainCamera = Camera.main;
 
-        rb.constraints = RigidbodyConstraints.FreezePositionY |
-                         RigidbodyConstraints.FreezeRotationX |
-                         RigidbodyConstraints.FreezeRotationZ;
-        rb.useGravity = false;
+        rb.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+        rb.useGravity = true;
     }
 
     void Start()
@@ -69,11 +67,15 @@ public class PlayerController : MonoBehaviour
     {
         if (isDead)
         {
-            rb.linearVelocity = Vector3.zero;
+            rb.linearVelocity = new Vector3(0f, rb.linearVelocity.y, 0f);
             return;
         }
 
-        rb.linearVelocity = moveInput * CurrentMoveSpeed;
+        rb.linearVelocity = new Vector3(
+            moveInput.x * CurrentMoveSpeed,
+            rb.linearVelocity.y,
+            moveInput.z * CurrentMoveSpeed
+        );
     }
 
     private void HandleInput()
