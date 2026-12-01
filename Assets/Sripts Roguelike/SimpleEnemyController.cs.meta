@@ -1,2 +1,13 @@
 fileFormatVersion: 2
 guid: a4bf5dee10b0ae34abfc7c47328924dd
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences:
+  - enemyData: {fileID: 11400000, guid: e4f3b22ad2599064b91995eecf8dcbf6, type: 2}
+  - firePoint: {instanceID: 0}
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

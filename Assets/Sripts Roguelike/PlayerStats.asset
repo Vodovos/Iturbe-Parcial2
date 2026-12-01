@@ -15,7 +15,7 @@ MonoBehaviour:
   baseMoveSpeed: 8
   baseDamage: 10
   baseMaxHealth: 100
-  baseFireRate: 0.2
+  baseFireRate: 1.5
   invulnerabilityDuration: 0.5
   projectilePrefab: {fileID: 8130052931301090571, guid: e4b324438c90ec04d8dea68ac65a36c0, type: 3}
   projectileSpeed: 18

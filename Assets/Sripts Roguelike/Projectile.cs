@@ -25,26 +25,27 @@ public class Projectile : MonoBehaviour
     {
         if (isEnemyProjectile)
         {
-            // Bala disparada por un enemigo: daña al jugador e ignora otros enemigos
-            if (other.TryGetComponent<PlayerController>(out var player))
+            PlayerController player = other.GetComponentInParent<PlayerController>();
+            if (player != null)
             {
                 player.TakeDamage(damage);
                 Destroy(gameObject);
             }
-            else if (!other.GetComponent<SimpleEnemyController>() && !other.GetComponent<Projectile>())
+            else if (!other.isTrigger)
             {
                 Destroy(gameObject);
             }
         }
         else
         {
-            // Bala disparada por el jugador: daña enemigos e ignora al jugador
-            if (other.TryGetComponent<SimpleEnemyController>(out var enemy))
+            SimpleEnemyController enemy = other.GetComponentInParent<SimpleEnemyController>();
+            if (enemy != null)
             {
+                Debug.Log($"[Bullet] Golpeó a {enemy.name} | Daño: {damage}");
                 enemy.TakeDamage(damage);
                 Destroy(gameObject);
             }
-            else if (!other.CompareTag("Player") && !other.GetComponent<Projectile>())
+            else if (!other.CompareTag("Player") && !other.isTrigger)
             {
                 Destroy(gameObject);
             }

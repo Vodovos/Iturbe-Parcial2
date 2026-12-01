@@ -43,19 +43,40 @@ public class EnemySpawner : MonoBehaviour
 
     private void TrySpawnEnemy()
     {
+        if (currentWave == null)
+        {
+            Debug.LogWarning("[Spawner] currentWave es NULL.");
+            return;
+        }
+
         int currentEnemies = FindObjectsByType<SimpleEnemyController>(FindObjectsSortMode.None).Length;
         if (currentEnemies >= currentWave.maxEnemiesAlive) return;
 
         EnemyDataSO selectedEnemy = currentWave.GetRandomEnemy();
-        if (selectedEnemy == null || selectedEnemy.enemyPrefab == null) return;
+        if (selectedEnemy == null)
+        {
+            Debug.LogWarning("[Spawner] GetRandomEnemy devolvió NULL. Revisá el Enemy Pool del WaveConfigSO.");
+            return;
+        }
+
+        if (selectedEnemy.enemyPrefab == null)
+        {
+            Debug.LogWarning($"[Spawner] El SO '{selectedEnemy.name}' tiene enemyPrefab en NULL.");
+            return;
+        }
 
         if (TryGetValidNavMeshPosition(out Vector3 spawnPos))
         {
             GameObject enemyObj = Instantiate(selectedEnemy.enemyPrefab, spawnPos, Quaternion.identity);
+            Debug.Log($"[Spawner] Enemigo '{enemyObj.name}' spawneado en {spawnPos}");
             if (enemyObj.TryGetComponent<SimpleEnemyController>(out var controller))
             {
                 controller.Initialize(selectedEnemy);
             }
+        }
+        else
+        {
+            Debug.LogWarning($"[Spawner] No se encontró posición válida en NavMesh (buscando en altura Y={spawnHeightY} dentro de +-({arenaExtentX}, {arenaExtentZ})).");
         }
     }
 

@@ -71,6 +71,7 @@ public class GameRoundManager : MonoBehaviour
 
         if (enemySpawner != null) enemySpawner.StopSpawning();
         ClearAllEnemies();
+        ClearAllProjectiles(); // <-- Agregá esta línea
 
         if (CurrentRoundIndex >= waves.Count - 1)
         {
@@ -109,6 +110,14 @@ public class GameRoundManager : MonoBehaviour
         for (int i = 0; i < enemies.Length; i++)
         {
             Destroy(enemies[i].gameObject);
+        }
+    }
+    private void ClearAllProjectiles()
+    {
+        Projectile[] projectiles = FindObjectsByType<Projectile>(FindObjectsSortMode.None);
+        for (int i = 0; i < projectiles.Length; i++)
+        {
+            Destroy(projectiles[i].gameObject);
         }
     }
 
