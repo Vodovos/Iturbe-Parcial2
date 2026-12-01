@@ -10,18 +10,18 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0c17c7fabc7ddfc4cb23ac22c3df1ea9, type: 3}
-  m_Name: EnemyData
+  m_Name: SO_Enemy_Ranged
   m_EditorClassIdentifier: Assembly-CSharp::EnemyDataSO
   enemyName: "Enemigo B\xE1sico"
-  enemyPrefab: {fileID: 6548066532280662377, guid: 08d25decfc324bc40bedf93f5bd9c648, type: 3}
+  enemyPrefab: {fileID: 6548066532280662377, guid: 572e57b47bb90da488d1f167825d0472, type: 3}
   overrideMaterial: {fileID: 0}
   scaleMultiplier: {x: 1, y: 1, z: 1}
   maxHealth: 30
   moveSpeed: 4
   contactDamage: 10
-  isRanged: 0
+  isRanged: 1
   preferredRange: 10
   fireRate: 2
   projectileDamage: 12
   projectileSpeed: 10
-  enemyProjectilePrefab: {fileID: 0}
+  enemyProjectilePrefab: {fileID: 8130052931301090571, guid: e4b324438c90ec04d8dea68ac65a36c0, type: 3}
