@@ -3,44 +3,51 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody))]
 public class Projectile : MonoBehaviour
 {
-    [Header("Ajustes de Bala (Editables)")]
-    [Tooltip("Velocidad constante de desplazamiento")]
-    [SerializeField] private float speed = 18f;
-
-    [Tooltip("Tiempo en segundos antes de autodestruirse si no impacta")]
-    [SerializeField] private float lifetime = 7f;
-
     private float damage;
+    private bool isEnemyProjectile;
     private Rigidbody rb;
 
     void Awake()
     {
         rb = GetComponent<Rigidbody>();
         rb.useGravity = false;
-
-        // Se destruye automáticamente al agotarse el lifetime
-        Destroy(gameObject, lifetime);
     }
 
-    // Inicializa el daño inyectado por el Player y fija la velocidad
-    public void Initialize(float damageAmount)
+    public void Initialize(float damageAmount, float speed, float lifetime, bool fromEnemy = false)
     {
         damage = damageAmount;
+        isEnemyProjectile = fromEnemy;
         rb.linearVelocity = transform.forward * speed;
+        Destroy(gameObject, lifetime);
     }
 
     private void OnTriggerEnter(Collider other)
     {
-        // Al chocar con el enemigo, le hace daño y se autodestruye
-        if (other.TryGetComponent<SimpleEnemyController>(out var enemy))
+        if (isEnemyProjectile)
         {
-            enemy.TakeDamage(damage);
-            Destroy(gameObject);
+            // Bala disparada por un enemigo: daña al jugador e ignora otros enemigos
+            if (other.TryGetComponent<PlayerController>(out var player))
+            {
+                player.TakeDamage(damage);
+                Destroy(gameObject);
+            }
+            else if (!other.GetComponent<SimpleEnemyController>() && !other.GetComponent<Projectile>())
+            {
+                Destroy(gameObject);
+            }
         }
-        else if (!other.CompareTag("Player"))
+        else
         {
-            // Opcional: destruir si choca contra paredes/límites del escenario
-            Destroy(gameObject);
+            // Bala disparada por el jugador: daña enemigos e ignora al jugador
+            if (other.TryGetComponent<SimpleEnemyController>(out var enemy))
+            {
+                enemy.TakeDamage(damage);
+                Destroy(gameObject);
+            }
+            else if (!other.CompareTag("Player") && !other.GetComponent<Projectile>())
+            {
+                Destroy(gameObject);
+            }
         }
     }
 }

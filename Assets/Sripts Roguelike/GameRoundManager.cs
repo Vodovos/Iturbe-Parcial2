@@ -4,14 +4,8 @@ using UnityEngine;
 
 public class GameRoundManager : MonoBehaviour
 {
-    [Header("--- Duración de Rondas (Escalada Suave) ---")]
-    [Tooltip("10 rondas: arranca en 15s, 30s y escala hasta 60s")]
-    [SerializeField]
-    private float[] roundDurations = new float[10]
-    {
-        15f, 30f, 35f, 40f, 45f,
-        50f, 55f, 60f, 60f, 60f
-    };
+    [Header("--- Configuración de Oleadas (ScriptableObjects) ---")]
+    [SerializeField] private List<WaveConfigSO> waves = new List<WaveConfigSO>();
 
     [Header("--- Referencias del Juego ---")]
     [SerializeField] private EnemySpawner enemySpawner;
@@ -22,6 +16,7 @@ public class GameRoundManager : MonoBehaviour
     [SerializeField] private List<UpgradeData> allAvailableUpgrades = new List<UpgradeData>();
 
     public int CurrentRoundIndex { get; private set; } = 0;
+    public int TotalWaves => waves.Count;
     public float TimeRemaining { get; private set; }
     public bool IsRoundActive { get; private set; } = false;
 
@@ -30,16 +25,14 @@ public class GameRoundManager : MonoBehaviour
 
     void Start()
     {
-        if (enemySpawner == null)
-            enemySpawner = FindFirstObjectByType<EnemySpawner>();
+        if (enemySpawner == null) enemySpawner = FindFirstObjectByType<EnemySpawner>();
+        if (player == null) player = FindFirstObjectByType<PlayerController>();
+        if (upgradeUI == null) upgradeUI = FindFirstObjectByType<UpgradeSelectionUI>();
 
-        if (player == null)
-            player = FindFirstObjectByType<PlayerController>();
-
-        if (upgradeUI == null)
-            upgradeUI = FindFirstObjectByType<UpgradeSelectionUI>();
-
-        StartRound(0);
+        if (waves.Count > 0)
+        {
+            StartRound(0);
+        }
     }
 
     void Update()
@@ -47,7 +40,6 @@ public class GameRoundManager : MonoBehaviour
         if (!IsRoundActive) return;
 
         TimeRemaining -= Time.deltaTime;
-
         if (TimeRemaining <= 0f)
         {
             EndCurrentRound();
@@ -57,19 +49,19 @@ public class GameRoundManager : MonoBehaviour
     private void StartRound(int roundIndex)
     {
         CurrentRoundIndex = roundIndex;
-        TimeRemaining = roundDurations[CurrentRoundIndex];
+        WaveConfigSO wave = waves[CurrentRoundIndex];
+        TimeRemaining = wave.duration;
         IsRoundActive = true;
 
         Time.timeScale = 1f;
 
         if (enemySpawner != null)
         {
-            enemySpawner.SetRoundDifficulty(CurrentRoundIndex);
+            enemySpawner.SetWaveConfig(wave);
             enemySpawner.StartSpawning();
         }
 
-        OnRoundStarted?.Invoke(CurrentRoundIndex + 1, roundDurations[CurrentRoundIndex]);
-        Debug.Log($"--- Comienza Ronda {CurrentRoundIndex + 1} ({roundDurations[CurrentRoundIndex]}s) ---");
+        OnRoundStarted?.Invoke(CurrentRoundIndex + 1, wave.duration);
     }
 
     private void EndCurrentRound()
@@ -77,16 +69,11 @@ public class GameRoundManager : MonoBehaviour
         IsRoundActive = false;
         TimeRemaining = 0f;
 
-        if (enemySpawner != null)
-        {
-            enemySpawner.StopSpawning();
-        }
-
+        if (enemySpawner != null) enemySpawner.StopSpawning();
         ClearAllEnemies();
 
-        if (CurrentRoundIndex >= roundDurations.Length - 1)
+        if (CurrentRoundIndex >= waves.Count - 1)
         {
-            Debug.Log("¡Victoria! Completaste las 10 rondas.");
             OnGameWon?.Invoke();
             return;
         }
@@ -102,10 +89,8 @@ public class GameRoundManager : MonoBehaviour
 
     private List<UpgradeData> GetRandomUpgrades(int count)
     {
-        // Copia temporal del pool para ir extrayendo sin repetir
         List<UpgradeData> poolCopy = new List<UpgradeData>(allAvailableUpgrades);
         List<UpgradeData> selected = new List<UpgradeData>();
-
         int picks = Mathf.Min(count, poolCopy.Count);
 
         for (int i = 0; i < picks; i++)
@@ -133,25 +118,15 @@ public class GameRoundManager : MonoBehaviour
         {
             chosenUpgrade.ApplyUpgrade(player);
         }
-
         StartRound(CurrentRoundIndex + 1);
     }
-    void OnEnable()
-    {
-        PlayerController.OnPlayerDied += HandlePlayerDied;
-    }
 
-    void OnDisable()
-    {
-        PlayerController.OnPlayerDied -= HandlePlayerDied;
-    }
+    void OnEnable() => PlayerController.OnPlayerDied += HandlePlayerDied;
+    void OnDisable() => PlayerController.OnPlayerDied -= HandlePlayerDied;
 
     private void HandlePlayerDied()
     {
         IsRoundActive = false;
-        if (enemySpawner != null)
-        {
-            enemySpawner.StopSpawning();
-        }
+        if (enemySpawner != null) enemySpawner.StopSpawning();
     }
 }

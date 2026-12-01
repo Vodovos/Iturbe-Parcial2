@@ -1,46 +1,39 @@
 using System;
 using UnityEngine;
-using UnityEngine.ProBuilder;
+using UnityEngine.InputSystem;
 
 [RequireComponent(typeof(Rigidbody))]
 public class PlayerController : MonoBehaviour
 {
-    [Header("--- Estadísticas Base (Balanceables) ---")]
-    [SerializeField] private float baseMoveSpeed = 8f;
-    [SerializeField] private float baseDamage = 10f;
-    [SerializeField] private float baseMaxHealth = 100f;
-    [SerializeField] private float fireRate = 0.2f; // Segundos entre disparos automáticos
+    [Header("--- ScriptableObject de Estadísticas ---")]
+    [SerializeField] private PlayerStatsSO stats;
 
-    [Header("--- Referencias de Disparo ---")]
-    [SerializeField] private GameObject projectilePrefab;
+    [Header("--- Referencias ---")]
     [SerializeField] private Transform firePoint;
     [SerializeField] private Camera mainCamera;
 
-    [Header("--- Feedback de Daño (Opcional) ---")]
-    [SerializeField] private float invulnerabilityDuration = 0.5f;
-
-    // Multiplicadores acumulativos modificados por ScriptableObjects
+    // Multiplicadores acumulativos modificados por UpgradeData
     public float SpeedMultiplier { get; private set; } = 1f;
     public float DamageMultiplier { get; private set; } = 1f;
     public float HealthMultiplier { get; private set; } = 1f;
- 
     public float AttackSpeedMultiplier { get; private set; } = 1f;
 
-   
-   
-    // Propiedades públicas para cálculo dinámico
-    public float CurrentMaxHealth => baseMaxHealth * HealthMultiplier;
-    public float CurrentDamage => baseDamage * DamageMultiplier;
-    public float CurrentMoveSpeed => baseMoveSpeed * SpeedMultiplier;
+    // Propiedades calculadas desde el SO
+    public float CurrentMaxHealth => (stats != null ? stats.baseMaxHealth : 100f) * HealthMultiplier;
+    public float CurrentDamage => (stats != null ? stats.baseDamage : 10f) * DamageMultiplier;
+    public float CurrentMoveSpeed => (stats != null ? stats.baseMoveSpeed : 8f) * SpeedMultiplier;
+    public float CurrentFireRate => (stats != null ? stats.baseFireRate : 0.2f) / AttackSpeedMultiplier;
     public float CurrentHealth { get; private set; }
-    public float CurrentFireRate => fireRate / AttackSpeedMultiplier;
-    // Eventos para UI y sistemas externos
-    public static event Action<float, float> OnHealthChanged; // (vidaActual, vidaMaxima)
+
+    // Eventos para UI y Audio
+    public static event Action<float, float> OnHealthChanged;
     public static event Action OnPlayerDied;
+    public static event Action OnPlayerShot;
+    public static event Action OnPlayerDamaged;
 
     private Rigidbody rb;
     private Vector3 moveInput;
-    private Vector3 aimPoint;
+    private Vector3 aimDirection;
     private float nextFireTime;
     private float lastDamageTime;
     private bool isDead;
@@ -50,7 +43,6 @@ public class PlayerController : MonoBehaviour
         rb = GetComponent<Rigidbody>();
         if (mainCamera == null) mainCamera = Camera.main;
 
-        // Bloqueo de físicas en Y y rotaciones no deseadas
         rb.constraints = RigidbodyConstraints.FreezePositionY |
                          RigidbodyConstraints.FreezeRotationX |
                          RigidbodyConstraints.FreezeRotationZ;
@@ -60,12 +52,13 @@ public class PlayerController : MonoBehaviour
     void Start()
     {
         CurrentHealth = CurrentMaxHealth;
+        aimDirection = transform.forward;
         OnHealthChanged?.Invoke(CurrentHealth, CurrentMaxHealth);
     }
 
     void Update()
     {
-        if (isDead) return;
+        if (isDead || Time.timeScale == 0f) return;
 
         HandleInput();
         HandleAiming();
@@ -80,44 +73,74 @@ public class PlayerController : MonoBehaviour
             return;
         }
 
-        // Movimiento omnidireccional normalizado en el plano XZ
         rb.linearVelocity = moveInput * CurrentMoveSpeed;
     }
 
-    // -------------------------------------------------------------
-    // INPUT Y ROTACIÓN
-    // -------------------------------------------------------------
     private void HandleInput()
     {
-        float moveX = Input.GetAxisRaw("Horizontal");
-        float moveZ = Input.GetAxisRaw("Vertical");
-        moveInput = new Vector3(moveX, 0f, moveZ).normalized;
+        Vector2 input2D = Vector2.zero;
+
+        // 1. Lectura de Gamepad (Stick Izquierdo o D-Pad)
+        if (Gamepad.current != null)
+        {
+            Vector2 stick = Gamepad.current.leftStick.ReadValue();
+            Vector2 dpad = Gamepad.current.dpad.ReadValue();
+            input2D = stick.sqrMagnitude > 0.05f ? stick : dpad;
+        }
+
+        // 2. Lectura de Teclado (WASD / Flechas) si no se usa el stick
+        if (input2D.sqrMagnitude < 0.05f && Keyboard.current != null)
+        {
+            float x = 0f;
+            float z = 0f;
+            if (Keyboard.current.aKey.isPressed || Keyboard.current.leftArrowKey.isPressed) x -= 1f;
+            if (Keyboard.current.dKey.isPressed || Keyboard.current.rightArrowKey.isPressed) x += 1f;
+            if (Keyboard.current.sKey.isPressed || Keyboard.current.downArrowKey.isPressed) z -= 1f;
+            if (Keyboard.current.wKey.isPressed || Keyboard.current.upArrowKey.isPressed) z += 1f;
+            input2D = new Vector2(x, z);
+        }
+
+        moveInput = new Vector3(input2D.x, 0f, input2D.y).normalized;
     }
 
     private void HandleAiming()
     {
-        // Raycast desde la cámara hacia el plano horizontal a la altura del jugador
-        Ray ray = mainCamera.ScreenPointToRay(Input.mousePosition);
-        Plane groundPlane = new Plane(Vector3.up, transform.position);
+        bool aimedWithStick = false;
 
-        if (groundPlane.Raycast(ray, out float rayDistance))
+        // 1. Apuntado con Stick Derecho del Joystick (Twin-Stick)
+        if (Gamepad.current != null)
         {
-            aimPoint = ray.GetPoint(rayDistance);
-            Vector3 lookDirection = new Vector3(aimPoint.x, transform.position.y, aimPoint.z) - transform.position;
-
-            if (lookDirection.sqrMagnitude > 0.001f)
+            Vector2 rightStick = Gamepad.current.rightStick.ReadValue();
+            if (rightStick.sqrMagnitude > 0.15f)
             {
-                transform.rotation = Quaternion.LookRotation(lookDirection);
+                aimDirection = new Vector3(rightStick.x, 0f, rightStick.y).normalized;
+                transform.rotation = Quaternion.LookRotation(aimDirection);
+                aimedWithStick = true;
+            }
+        }
+
+        // 2. Apuntado con Mouse (si no se está moviendo el stick derecho)
+        if (!aimedWithStick && Mouse.current != null && mainCamera != null)
+        {
+            Vector2 mousePos = Mouse.current.position.ReadValue();
+            Ray ray = mainCamera.ScreenPointToRay(mousePos);
+            Plane groundPlane = new Plane(Vector3.up, transform.position);
+
+            if (groundPlane.Raycast(ray, out float rayDistance))
+            {
+                Vector3 hitPoint = ray.GetPoint(rayDistance);
+                Vector3 lookDir = new Vector3(hitPoint.x, transform.position.y, hitPoint.z) - transform.position;
+                if (lookDir.sqrMagnitude > 0.001f)
+                {
+                    aimDirection = lookDir.normalized;
+                    transform.rotation = Quaternion.LookRotation(aimDirection);
+                }
             }
         }
     }
 
-    // -------------------------------------------------------------
-    // DISPARO AUTOMÁTICO
-    // -------------------------------------------------------------
     private void HandleAutoShooting()
     {
-        // Dispara de forma continua y automática respetando la cadencia
         if (Time.time >= nextFireTime)
         {
             Shoot();
@@ -127,41 +150,31 @@ public class PlayerController : MonoBehaviour
 
     private void Shoot()
     {
-        if (projectilePrefab == null || firePoint == null) return;
+        if (stats == null || stats.projectilePrefab == null || firePoint == null) return;
 
-        // Calculamos la dirección desde el firePoint hacia el punto del mouse (aimPoint)
-        Vector3 shootDirection = (aimPoint - firePoint.position);
-        shootDirection.y = 0f; // Asegura que viaje plano en el plano horizontal
+        Quaternion bulletRotation = aimDirection.sqrMagnitude > 0.001f
+            ? Quaternion.LookRotation(aimDirection)
+            : transform.rotation;
 
-        Quaternion bulletRotation;
-        if (shootDirection.sqrMagnitude > 0.001f)
-        {
-            bulletRotation = Quaternion.LookRotation(shootDirection);
-        }
-        else
-        {
-            bulletRotation = transform.rotation;
-        }
-
-        // Instancia la bala orientada al cursor
-        GameObject bulletObj = Instantiate(projectilePrefab, firePoint.position, bulletRotation);
+        GameObject bulletObj = Instantiate(stats.projectilePrefab, firePoint.position, bulletRotation);
 
         if (bulletObj.TryGetComponent<Projectile>(out var projectile))
         {
-            projectile.Initialize(CurrentDamage);
+            projectile.Initialize(CurrentDamage, stats.projectileSpeed, stats.projectileLifetime, fromEnemy: false);
         }
+
+        OnPlayerShot?.Invoke();
     }
 
-    // -------------------------------------------------------------
-    // DAÑO Y SALUD
-    // -------------------------------------------------------------
     public void TakeDamage(float amount)
     {
-        if (isDead || Time.time < lastDamageTime + invulnerabilityDuration) return;
+        float invuln = stats != null ? stats.invulnerabilityDuration : 0.5f;
+        if (isDead || Time.time < lastDamageTime + invuln) return;
 
         lastDamageTime = Time.time;
         CurrentHealth = Mathf.Max(0f, CurrentHealth - amount);
         OnHealthChanged?.Invoke(CurrentHealth, CurrentMaxHealth);
+        OnPlayerDamaged?.Invoke();
 
         if (CurrentHealth <= 0f)
         {
@@ -174,27 +187,13 @@ public class PlayerController : MonoBehaviour
         isDead = true;
         rb.linearVelocity = Vector3.zero;
         OnPlayerDied?.Invoke();
-        Debug.Log("Jugador derrotado.");
 
-        // Desactiva el collider para que los enemigos no sigan chocando
-        if (TryGetComponent<Collider>(out var col))
-        {
-            col.enabled = false;
-        }
-
-        // Oculta el modelo visual
-        if (TryGetComponent<MeshRenderer>(out var mesh))
-        {
-            mesh.enabled = false;
-        }
-
-        // Si tenés objetos hijos con modelos, podés desactivar el GameObject directamente:
-        // gameObject.SetActive(false);
+        if (TryGetComponent<Collider>(out var col)) col.enabled = false;
+        if (TryGetComponent<MeshRenderer>(out var mesh)) mesh.enabled = false;
     }
 
     private void OnCollisionStay(Collision collision)
     {
-        // Daño por contacto continuo con enemigos (físicas estándar)
         if (collision.gameObject.TryGetComponent<SimpleEnemyController>(out var enemy))
         {
             TakeDamage(enemy.ContactDamage);
@@ -203,34 +202,21 @@ public class PlayerController : MonoBehaviour
 
     private void OnTriggerStay(Collider other)
     {
-        // Daño por contacto si los colliders de los enemigos son triggers
         if (other.TryGetComponent<SimpleEnemyController>(out var enemy))
         {
             TakeDamage(enemy.ContactDamage);
         }
     }
 
-    // -------------------------------------------------------------
-    // MÉTODOS PARA EL SCRIPTABLE OBJECT DE MEJORAS
-    // -------------------------------------------------------------
-    public void AddSpeedMultiplier(float amount)
-    {
-        SpeedMultiplier += amount;
-    }
-
-    public void AddDamageMultiplier(float amount)
-    {
-        DamageMultiplier += amount;
-    }
+    public void AddSpeedMultiplier(float amount) => SpeedMultiplier += amount;
+    public void AddDamageMultiplier(float amount) => DamageMultiplier += amount;
+    public void AddAttackSpeedMultiplier(float amount) => AttackSpeedMultiplier += amount;
 
     public void AddHealthMultiplier(float amount)
     {
+        float baseHP = stats != null ? stats.baseMaxHealth : 100f;
         HealthMultiplier += amount;
-        CurrentHealth += baseMaxHealth * amount; // Cura proporcionalmente al ganar vida máxima
+        CurrentHealth += baseHP * amount;
         OnHealthChanged?.Invoke(CurrentHealth, CurrentMaxHealth);
-    }
-    public void AddAttackSpeedMultiplier(float amount)
-    {
-        AttackSpeedMultiplier += amount;
     }
 }
