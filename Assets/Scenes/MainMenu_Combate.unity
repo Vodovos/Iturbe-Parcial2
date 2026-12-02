@@ -211,6 +211,7 @@ GameObject:
   - component: {fileID: 743406888}
   - component: {fileID: 743406887}
   - component: {fileID: 743406891}
+  - component: {fileID: 743406893}
   - component: {fileID: 743406892}
   m_Layer: 5
   m_Name: Canvas
@@ -335,6 +336,23 @@ MonoBehaviour:
   settingsPanel: {fileID: 1429486955812324349}
   firstPauseButton: {fileID: 0}
   mainMenuSceneName: MainMenu_Combate
+--- !u!114 &743406893
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 743406886}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ad260df8cfdfb0643bfb51dad29b96c0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SettingsMenuUI
+  masterSlider: {fileID: 6137295048699421576}
+  musicSlider: {fileID: 2868754895054537164}
+  sfxSlider: {fileID: 9064552357357377809}
+  fullscreenToggle: {fileID: 4637079541375276}
+  firstSelectedElement: {fileID: 7318287622789330381}
 --- !u!1 &864565439
 GameObject:
   m_ObjectHideFlags: 0

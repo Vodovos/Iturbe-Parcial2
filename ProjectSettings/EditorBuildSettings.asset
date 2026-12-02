@@ -11,12 +11,18 @@ EditorBuildSettings:
   - enabled: 0
     path: Assets/Scenes/Roguelike.unity
     guid: 99c9720ab356a0642a771bea13969a05
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/MainMenu_Combate.unity
     guid: 48078269aced3964d821cd0671bb1a1b
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/Combate por Turnos.unity
     guid: 8286df76f24cb6e42904d577bf8d77b3
+  - enabled: 1
+    path: Assets/ScriptsCarreras/MainMenu_Carreras.unity
+    guid: 1b4d6ac832f706d4ba3fbdae890cc9bc
+  - enabled: 1
+    path: Assets/ScriptsCarreras/Carreras.unity
+    guid: 12bf9cffa862e214bab91e0d05370405
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0
