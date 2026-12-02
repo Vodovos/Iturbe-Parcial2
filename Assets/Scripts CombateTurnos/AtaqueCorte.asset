@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CombatAction
   actionName: Corte
   damageType: 0
-  baseDamage: 12
+  baseDamage: 7
   isDefense: 0

@@ -13,6 +13,7 @@ public class CombatManager : MonoBehaviour
     public DamageType enemyWeakness;
     public int enemyMaxHP = 40;
     public int enemyCurrentHP;
+    public int enemyDamage = 15;
     private bool isDefending = false;
     private OverworldEnemy currentEnemyRef;
     private bool hasExtraTurn = false;
@@ -36,11 +37,19 @@ public class CombatManager : MonoBehaviour
         currentState = CombatState.Exploration;
     }
 
+    void OnDestroy()
+    {
+        StopAllCoroutines();
+    }
+
     public void StartCombat(OverworldEnemy enemy)
     {
+        if (currentState != CombatState.Exploration) return;
+
         currentEnemyRef = enemy;
         enemyCurrentHP = enemyMaxHP;
         hasExtraTurn = false;
+        isDefending = false;
 
         enemyWeakness = (DamageType)Random.Range(0, 3);
         Debug.Log($"¡Combate iniciado! El enemigo es débil a: {enemyWeakness}");
@@ -53,9 +62,12 @@ public class CombatManager : MonoBehaviour
             playerMovementScript = playerObj.GetComponent<PlayerMovement>();
             if (playerMovementScript != null) playerMovementScript.enabled = false;
 
-            Vector3 midpoint = (playerObj.transform.position + enemy.transform.position) / 2f;
-            mainCamTransform.position = midpoint + new Vector3(0f, 3f, -4f);
-            mainCamTransform.LookAt(midpoint + Vector3.up * 1f);
+            if (mainCamTransform != null)
+            {
+                Vector3 midpoint = (playerObj.transform.position + enemy.transform.position) / 2f;
+                mainCamTransform.position = midpoint + new Vector3(0f, 3f, -4f);
+                mainCamTransform.LookAt(midpoint + Vector3.up * 1f);
+            }
         }
 
         UIManager.Instance.ShowBattleUI(true);
@@ -85,6 +97,8 @@ public class CombatManager : MonoBehaviour
     public void ExecuteAction(CombatAction action)
     {
         if (currentState != CombatState.PlayerTurn) return;
+
+        currentState = CombatState.Resolution;
         AudioManager.Instance?.PlayUIClick();
         StartCoroutine(PlayerActionRoutine(action));
     }
@@ -102,7 +116,6 @@ public class CombatManager : MonoBehaviour
         }
         else
         {
-            // Sonido específico según el tipo de ataque
             switch (action.damageType)
             {
                 case DamageType.Corte:
@@ -124,11 +137,19 @@ public class CombatManager : MonoBehaviour
             }
 
             AudioManager.Instance?.PlayEnemyDamaged();
+            if (currentEnemyRef != null)
+            {
+                int flashes = hitWeakness ? 3 : 2;
+                float duration = hitWeakness ? 0.06f : 0.08f;
+                StartCoroutine(FlashRedRoutine(currentEnemyRef.gameObject, flashes, duration));
+            }
+
             enemyCurrentHP -= finalDamage;
             UpdateUIValues();
 
             if (enemyCurrentHP <= 0)
             {
+                yield return new WaitForSeconds(0.35f);
                 EndCombat(true);
                 yield break;
             }
@@ -162,6 +183,12 @@ public class CombatManager : MonoBehaviour
         }
 
         AudioManager.Instance?.PlayPlayerDamaged();
+        GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
+        if (playerObj != null)
+        {
+            StartCoroutine(FlashRedRoutine(playerObj));
+        }
+
         GameManager.Instance.currentHP -= enemyDamage;
         UpdateUIValues();
 
@@ -196,6 +223,50 @@ public class CombatManager : MonoBehaviour
         {
             currentEnemyRef.Defeated();
             GameManager.Instance.RegisterEnemyDefeated();
+        }
+    }
+
+    IEnumerator FlashRedRoutine(GameObject target, int flashes = 2, float flashDuration = 0.08f)
+    {
+        if (target == null) yield break;
+
+        Renderer[] renderers = target.GetComponentsInChildren<Renderer>();
+        Material[] mats = new Material[renderers.Length];
+        Color[] originalColors = new Color[renderers.Length];
+        bool[] usesBaseColor = new bool[renderers.Length];
+
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            mats[i] = renderers[i].material;
+            if (mats[i].HasProperty("_BaseColor"))
+            {
+                usesBaseColor[i] = true;
+                originalColors[i] = mats[i].GetColor("_BaseColor");
+            }
+            else if (mats[i].HasProperty("_Color"))
+            {
+                usesBaseColor[i] = false;
+                originalColors[i] = mats[i].color;
+            }
+        }
+
+        for (int f = 0; f < flashes; f++)
+        {
+            for (int i = 0; i < mats.Length; i++)
+            {
+                if (usesBaseColor[i]) mats[i].SetColor("_BaseColor", Color.red);
+                else if (mats[i].HasProperty("_Color")) mats[i].color = Color.red;
+            }
+
+            yield return new WaitForSeconds(flashDuration);
+
+            for (int i = 0; i < mats.Length; i++)
+            {
+                if (usesBaseColor[i]) mats[i].SetColor("_BaseColor", originalColors[i]);
+                else if (mats[i].HasProperty("_Color")) mats[i].color = originalColors[i];
+            }
+
+            yield return new WaitForSeconds(flashDuration);
         }
     }
 }
