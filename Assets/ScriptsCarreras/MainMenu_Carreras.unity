@@ -1440,6 +1440,11 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 160, y: 30}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!82 &696242646 stripped
+AudioSource:
+  m_CorrespondingSourceObject: {fileID: 3657282304839446649, guid: 2a8f80e13b6b55b4dae15f481aeb8e6f, type: 3}
+  m_PrefabInstance: {fileID: 1657658861}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &739951936
 GameObject:
   m_ObjectHideFlags: 0
@@ -2839,6 +2844,10 @@ PrefabInstance:
       propertyPath: engineLoopClip
       value: 
       objectReference: {fileID: 8300000, guid: 07c37ca280b9ed149890d55e1890805f, type: 3}
+    - target: {fileID: 98105741353419226, guid: 2a8f80e13b6b55b4dae15f481aeb8e6f, type: 3}
+      propertyPath: engineLoopSource
+      value: 
+      objectReference: {fileID: 696242646}
     - target: {fileID: 3270879325223632186, guid: 2a8f80e13b6b55b4dae15f481aeb8e6f, type: 3}
       propertyPath: m_Name
       value: AudioManager
