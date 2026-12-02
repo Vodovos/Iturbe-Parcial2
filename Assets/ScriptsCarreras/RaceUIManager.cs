@@ -13,19 +13,17 @@ public class RaceUIManager : MonoBehaviour
     public TMP_Text speedText;
     public TMP_Text warningText;
 
-    [Header("Barra de Integridad Elegante")]
+    [Header("Barra de Integridad")]
     public Image healthFillImage;
     public Image delayedFillImage;
     public TMP_Text healthText;
-    public Gradient healthColorGradient; // Opcional: verde -> amarillo -> rojo
+    public Gradient healthColorGradient;
     public float fillSmoothSpeed = 10f;
     public float delayedBarSpeed = 2.5f;
 
     [Header("Paneles Finales")]
     public GameObject victoryPanel;
-    public TMP_Text victoryTimeText;
     public GameObject defeatPanel;
-    public TMP_Text defeatReasonText;
 
     [Header("Referencia al Auto")]
     public CarController playerCar;
@@ -39,7 +37,6 @@ public class RaceUIManager : MonoBehaviour
         if (defeatPanel != null) defeatPanel.SetActive(false);
         if (warningText != null) warningText.gameObject.SetActive(false);
 
-        // Si no configurás el gradiente a mano en el Inspector, creamos uno por defecto
         if (healthColorGradient == null || healthColorGradient.colorKeys.Length == 0)
         {
             healthColorGradient = new Gradient();
@@ -144,23 +141,15 @@ public class RaceUIManager : MonoBehaviour
         warningText.gameObject.SetActive(false);
     }
 
-    public void ShowVictory(float elapsedTime)
+    public void ShowVictory()
     {
         if (victoryPanel != null) victoryPanel.SetActive(true);
-        if (victoryTimeText != null)
-        {
-            int minutes = Mathf.FloorToInt(elapsedTime / 60f);
-            int seconds = Mathf.FloorToInt(elapsedTime % 60f);
-            int centiseconds = Mathf.FloorToInt((elapsedTime * 100f) % 100f);
-            victoryTimeText.text = $"Tiempo: {minutes:00}:{seconds:00}.{centiseconds:00}";
-        }
         UnlockCursor();
     }
 
-    public void ShowDefeat(string reason)
+    public void ShowDefeat()
     {
         if (defeatPanel != null) defeatPanel.SetActive(true);
-        if (defeatReasonText != null) defeatReasonText.text = reason;
         UnlockCursor();
     }
 

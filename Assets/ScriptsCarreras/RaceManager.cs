@@ -63,10 +63,9 @@ public class RaceManager : MonoBehaviour
         if (currentCheckpointIndex >= totalCheckpoints)
         {
             isRaceFinished = true;
-            float elapsed = timeLimitSeconds - remainingTime;
             AudioManager.Instance?.StopEngineLoop();
             AudioManager.Instance?.PlayVictory();
-            RaceUIManager.Instance?.ShowVictory(elapsed);
+            RaceUIManager.Instance?.ShowVictory();
         }
         else
         {
@@ -74,13 +73,13 @@ public class RaceManager : MonoBehaviour
         }
     }
 
-    public void TriggerDefeat(string reason)
+    public void TriggerDefeat(string reason = "")
     {
         if (isRaceFinished) return;
         isRaceFinished = true;
         AudioManager.Instance?.StopEngineLoop();
         AudioManager.Instance?.PlayPlayerDied();
-        RaceUIManager.Instance?.ShowDefeat(reason);
+        RaceUIManager.Instance?.ShowDefeat();
     }
 
     public void RestartRace()
