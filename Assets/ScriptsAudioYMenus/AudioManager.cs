@@ -14,8 +14,9 @@ public class AudioManager : MonoBehaviour
     [Header("--- Audio Sources ---")]
     [SerializeField] private AudioSource musicSource;
     [SerializeField] private AudioSource sfxSource;
+    [SerializeField] private AudioSource engineLoopSource;
 
-    [Header("--- Clips del Juego ---")]
+    [Header("--- Clips Generales / Roguelike ---")]
     [SerializeField] private AudioClip gameplayMusic;
     [SerializeField] private AudioClip shootClip;
     [SerializeField] private AudioClip playerHitClip;
@@ -23,6 +24,19 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private AudioClip roundStartClip;
     [SerializeField] private AudioClip victoryClip;
     [SerializeField] private AudioClip uiClickClip;
+
+    [Header("--- Clips Combate por Turnos ---")]
+    [SerializeField] private AudioClip enemyHitClip;
+    [SerializeField] private AudioClip shieldClip;
+    [SerializeField] private AudioClip slashAttackClip;
+    [SerializeField] private AudioClip bluntAttackClip;
+    [SerializeField] private AudioClip pierceAttackClip;
+
+    [Header("--- Clips Carreras ---")]
+    [SerializeField] private AudioClip engineLoopClip;
+    [SerializeField] private AudioClip countdownBeepClip;
+    [SerializeField] private AudioClip raceGoClip;
+    [SerializeField] private AudioClip crashClip;
 
     private const string MASTER_KEY = "Vol_Master";
     private const string MUSIC_KEY = "Vol_Music";
@@ -63,7 +77,6 @@ public class AudioManager : MonoBehaviour
         GameRoundManager.OnGameWon -= HandleGameWon;
     }
 
-    // --- Control de Volumen (Escala logarítmica 0.0001 a 1 -> -80dB a 0dB) ---
     public void SetMasterVolume(float value)
     {
         SetMixerVolume(masterParam, value);
@@ -100,7 +113,6 @@ public class AudioManager : MonoBehaviour
         SetMixerVolume(sfxParam, sfx);
     }
 
-    // --- Reproducción ---
     public void PlayMusic(AudioClip clip)
     {
         if (musicSource == null || clip == null || musicSource.clip == clip) return;
@@ -117,6 +129,38 @@ public class AudioManager : MonoBehaviour
     }
 
     public void PlayUIClick() => PlaySFX(uiClickClip, 0.02f);
+    public void PlayPlayerDamaged() => PlaySFX(playerHitClip, 0.05f);
+    public void PlayPlayerDied() => PlaySFX(playerDieClip, 0f);
+    public void PlayVictory() => PlaySFX(victoryClip, 0f);
+
+    public void PlayEnemyDamaged() => PlaySFX(enemyHitClip, 0.06f);
+    public void PlayShield() => PlaySFX(shieldClip, 0.03f);
+    public void PlaySlashAttack() => PlaySFX(slashAttackClip, 0.05f);
+    public void PlayBluntAttack() => PlaySFX(bluntAttackClip, 0.05f);
+    public void PlayPierceAttack() => PlaySFX(pierceAttackClip, 0.05f);
+
+    public void PlayCountdownBeep() => PlaySFX(countdownBeepClip, 0f);
+    public void PlayRaceGo() => PlaySFX(raceGoClip, 0f);
+    public void PlayCrash() => PlaySFX(crashClip, 0.08f);
+
+    public void StartEngineLoop()
+    {
+        if (engineLoopSource == null || engineLoopClip == null) return;
+        engineLoopSource.clip = engineLoopClip;
+        engineLoopSource.loop = true;
+        if (!engineLoopSource.isPlaying) engineLoopSource.Play();
+    }
+
+    public void UpdateEnginePitch(float normalizedSpeed)
+    {
+        if (engineLoopSource == null || !engineLoopSource.isPlaying) return;
+        engineLoopSource.pitch = Mathf.Lerp(0.8f, 2.0f, Mathf.Clamp01(normalizedSpeed));
+    }
+
+    public void StopEngineLoop()
+    {
+        if (engineLoopSource != null) engineLoopSource.Stop();
+    }
 
     private void HandlePlayerShot() => PlaySFX(shootClip, 0.08f);
     private void HandlePlayerDamaged() => PlaySFX(playerHitClip, 0.05f);
