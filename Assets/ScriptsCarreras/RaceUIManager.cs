@@ -56,7 +56,7 @@ public class RaceUIManager : MonoBehaviour
     {
         if (playerCar != null)
         {
-            UpdateHealth(playerCar.currentHealth, playerCar.maxHealth);
+            UpdateHealth(Mathf.CeilToInt(playerCar.currentHealth), Mathf.CeilToInt(playerCar.maxHealth));
             if (healthFillImage != null) healthFillImage.fillAmount = 1f;
             if (delayedFillImage != null) delayedFillImage.fillAmount = 1f;
         }
