@@ -526,7 +526,7 @@ GameObject:
   - component: {fileID: 44182119}
   - component: {fileID: 44182118}
   - component: {fileID: 44182117}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Cube
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3321,7 +3321,7 @@ GameObject:
   - component: {fileID: 654738722}
   - component: {fileID: 654738721}
   - component: {fileID: 654738720}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Cube (2)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -6968,7 +6968,7 @@ GameObject:
   - component: {fileID: 1090805002}
   - component: {fileID: 1090805001}
   - component: {fileID: 1090805000}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Cube (1)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9278,7 +9278,7 @@ GameObject:
   - component: {fileID: 1615648521}
   - component: {fileID: 1615648520}
   - component: {fileID: 1615648519}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Cube (7)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10138,7 +10138,7 @@ GameObject:
   - component: {fileID: 1719829391}
   - component: {fileID: 1719829390}
   - component: {fileID: 1719829389}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Cube (4)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11714,12 +11714,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawner
   playerTransform: {fileID: 2647004459101520024}
   minDistanceToPlayer: 8
-  arenaExtentX: 14
-  arenaExtentZ: 14
+  arenaExtentX: 11
+  arenaExtentZ: 11
   spawnHeightY: 2
   obstacleLayer:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 8
   spawnClearanceRadius: 0.8
 --- !u!4 &1887463950
 Transform:
@@ -11750,7 +11750,7 @@ GameObject:
   - component: {fileID: 1887619788}
   - component: {fileID: 1887619787}
   - component: {fileID: 1887619786}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Cube (5)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -13287,7 +13287,7 @@ GameObject:
   - component: {fileID: 2076474122}
   - component: {fileID: 2076474121}
   - component: {fileID: 2076474120}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Cube (6)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -13643,7 +13643,7 @@ GameObject:
   - component: {fileID: 2100721569}
   - component: {fileID: 2100721568}
   - component: {fileID: 2100721567}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Cube (3)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
