@@ -12,8 +12,14 @@ public class RaceUIManager : MonoBehaviour
     public TMP_Text checkpointText;
     public TMP_Text speedText;
     public TMP_Text warningText;
-    public Slider healthBar;
+
+    [Header("Barra de Integridad Elegante")]
+    public Image healthFillImage;
+    public Image delayedFillImage;
     public TMP_Text healthText;
+    public Gradient healthColorGradient; // Opcional: verde -> amarillo -> rojo
+    public float fillSmoothSpeed = 10f;
+    public float delayedBarSpeed = 2.5f;
 
     [Header("Paneles Finales")]
     public GameObject victoryPanel;
@@ -24,12 +30,29 @@ public class RaceUIManager : MonoBehaviour
     [Header("Referencia al Auto")]
     public CarController playerCar;
 
+    private float targetFillAmount = 1f;
+
     void Awake()
     {
         Instance = this;
         if (victoryPanel != null) victoryPanel.SetActive(false);
         if (defeatPanel != null) defeatPanel.SetActive(false);
         if (warningText != null) warningText.gameObject.SetActive(false);
+
+        // Si no configurás el gradiente a mano en el Inspector, creamos uno por defecto
+        if (healthColorGradient == null || healthColorGradient.colorKeys.Length == 0)
+        {
+            healthColorGradient = new Gradient();
+            healthColorGradient.SetKeys(
+                new GradientColorKey[]
+                {
+                    new GradientColorKey(new Color(0.9f, 0.2f, 0.2f), 0.2f),
+                    new GradientColorKey(new Color(0.95f, 0.75f, 0.15f), 0.55f),
+                    new GradientColorKey(new Color(0.18f, 0.8f, 0.44f), 1.0f)
+                },
+                new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) }
+            );
+        }
     }
 
     void Start()
@@ -37,6 +60,8 @@ public class RaceUIManager : MonoBehaviour
         if (playerCar != null)
         {
             UpdateHealth(playerCar.currentHealth, playerCar.maxHealth);
+            if (healthFillImage != null) healthFillImage.fillAmount = 1f;
+            if (delayedFillImage != null) delayedFillImage.fillAmount = 1f;
         }
         if (RaceManager.Instance != null)
         {
@@ -49,6 +74,29 @@ public class RaceUIManager : MonoBehaviour
         if (playerCar != null && speedText != null)
         {
             speedText.text = $"{Mathf.RoundToInt(playerCar.GetCurrentSpeedKmh())} KM/H";
+        }
+
+        AnimateHealthBars();
+    }
+
+    void AnimateHealthBars()
+    {
+        if (healthFillImage != null)
+        {
+            healthFillImage.fillAmount = Mathf.Lerp(healthFillImage.fillAmount, targetFillAmount, Time.deltaTime * fillSmoothSpeed);
+            healthFillImage.color = healthColorGradient.Evaluate(healthFillImage.fillAmount);
+        }
+
+        if (delayedFillImage != null)
+        {
+            if (delayedFillImage.fillAmount > targetFillAmount)
+            {
+                delayedFillImage.fillAmount = Mathf.MoveTowards(delayedFillImage.fillAmount, targetFillAmount, Time.deltaTime * delayedBarSpeed * 0.4f);
+            }
+            else
+            {
+                delayedFillImage.fillAmount = targetFillAmount;
+            }
         }
     }
 
@@ -65,11 +113,8 @@ public class RaceUIManager : MonoBehaviour
 
     public void UpdateHealth(int current, int max)
     {
-        if (healthBar != null)
-        {
-            healthBar.maxValue = max;
-            healthBar.value = current;
-        }
+        targetFillAmount = max > 0 ? Mathf.Clamp01((float)current / max) : 0f;
+
         if (healthText != null)
         {
             healthText.text = $"Integridad: {current}/{max}";
