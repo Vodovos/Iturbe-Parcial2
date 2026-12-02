@@ -15,16 +15,10 @@ public class GameManager : MonoBehaviour
 
     void Awake()
     {
-        if (Instance == null)
-        {
-            Instance = this;
-            currentHP = maxHP;
-            DontDestroyOnLoad(gameObject); // Opcional si usas una sola escena, asegúrate de que no duplique instancias
-        }
-        else
-        {
-            Destroy(gameObject);
-        }
+        Instance = this;
+        currentHP = maxHP;
+        enemiesDefeatedCount = 0;
+        activeEnemyID = 0;
     }
 
     public void RegisterEnemyDefeated()
@@ -32,7 +26,6 @@ public class GameManager : MonoBehaviour
         enemiesDefeatedCount++;
         if (enemiesDefeatedCount >= 2)
         {
-            // Pausar el juego o detener corrutinas si es necesario y mostrar victoria
             UIManager.Instance.ShowVictoryScreen();
         }
     }
@@ -44,12 +37,11 @@ public class GameManager : MonoBehaviour
 
     public void RestartGame()
     {
-        // Restablecer valores estáticos o de instancia si es necesario
-        Time.timeScale = 1f; // Despausar el juego por si acaso
+        Time.timeScale = 1f;
         currentHP = maxHP;
         enemiesDefeatedCount = 0;
+        activeEnemyID = 0;
 
-        // Recargar la escena actual de forma limpia
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);
     }
 }
