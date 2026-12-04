@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6a660a8317e47cc4aa034ff62f3efce8, type: 3}
   m_Name: SO_AutoBlindado
   m_EditorClassIdentifier: Assembly-CSharp::CarConfigSO
-  configName: Equilibrado
+  configName: Blindado
   description: Balance ideal entre velocidad punta, giro y resistencia.
   bodyTint: {r: 1, g: 1, b: 1, a: 1}
   accelerationForce: 24

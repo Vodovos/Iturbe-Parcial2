@@ -28,7 +28,6 @@ public class RaceHUDAndCountdown : MonoBehaviour
     private float damageFlashTimer;
     private bool raceStarted;
 
-    // Propiedad pública por si RaceManager quiere consultar si ya arrancó
     public bool RaceStarted => raceStarted;
 
     private void Awake()
@@ -51,14 +50,36 @@ public class RaceHUDAndCountdown : MonoBehaviour
             lastKnownHealth = current;
         }
 
+        countdownText.gameObject.SetActive(false);
+
+        if (FindFirstObjectByType<CarSelectorUI>() == null)
+        {
+            if (playCountdownOnStart)
+                StartCountdown();
+            else
+                raceStarted = true;
+        }
+    }
+
+    public void StartCountdown()
+    {
+        if (carController != null)
+        {
+            displayedHealth = carController.MaxHealth;
+            ghostHealth = carController.MaxHealth;
+            lastKnownHealth = carController.MaxHealth;
+        }
+
         if (playCountdownOnStart)
         {
+            StopAllCoroutines();
             StartCoroutine(CountdownRoutine());
         }
         else
         {
             raceStarted = true;
-            countdownText.gameObject.SetActive(false);
+            if (carController != null) carController.enabled = true;
+            if (RaceManager.Instance != null) RaceManager.Instance.enabled = true;
         }
     }
 
@@ -69,7 +90,6 @@ public class RaceHUDAndCountdown : MonoBehaviour
 
     private void BuildUI()
     {
-        // 1. Buscar o crear Canvas propio de alta resolución
         GameObject canvasObj = new GameObject("RaceProceduralHUD_Canvas");
         hudCanvas = canvasObj.AddComponent<Canvas>();
         hudCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -82,7 +102,6 @@ public class RaceHUDAndCountdown : MonoBehaviour
 
         canvasObj.AddComponent<GraphicRaycaster>();
 
-        // 2. Contenedor de Barra de Vida (Arriba a la izquierda)
         GameObject panelObj = CreateUIObject("HealthBar_Container", canvasObj.transform);
         RectTransform panelRect = panelObj.GetComponent<RectTransform>();
         panelRect.anchorMin = new Vector2(0f, 1f);
@@ -98,7 +117,6 @@ public class RaceHUDAndCountdown : MonoBehaviour
         panelOutline.effectColor = new Color(1f, 1f, 1f, 0.22f);
         panelOutline.effectDistance = new Vector2(2f, -2f);
 
-        // Etiqueta superior "INTEGRIDAD DEL VEHÍCULO"
         GameObject labelObj = CreateUIObject("Health_Label", panelObj.transform);
         RectTransform labelRect = labelObj.GetComponent<RectTransform>();
         labelRect.anchorMin = new Vector2(0f, 1f);
@@ -114,7 +132,6 @@ public class RaceHUDAndCountdown : MonoBehaviour
         labelTMP.color = new Color(0.75f, 0.80f, 0.88f, 1f);
         labelTMP.alignment = TextAlignmentOptions.Left;
 
-        // Pista interior oscura de la barra
         GameObject trackObj = CreateUIObject("Health_Track", panelObj.transform);
         RectTransform trackRect = trackObj.GetComponent<RectTransform>();
         trackRect.anchorMin = new Vector2(0f, 0f);
@@ -126,7 +143,6 @@ public class RaceHUDAndCountdown : MonoBehaviour
         Image trackBg = trackObj.AddComponent<Image>();
         trackBg.color = new Color(0.03f, 0.04f, 0.05f, 0.95f);
 
-        // Barra fantasma (rastro amarillo/naranja al recibir daño)
         GameObject ghostObj = CreateUIObject("Health_Ghost", trackObj.transform);
         StretchFull(ghostObj.GetComponent<RectTransform>());
         healthGhostImage = ghostObj.AddComponent<Image>();
@@ -136,7 +152,6 @@ public class RaceHUDAndCountdown : MonoBehaviour
         healthGhostImage.fillOrigin = (int)Image.OriginHorizontal.Left;
         healthGhostImage.color = new Color(1f, 0.65f, 0.15f, 0.85f);
 
-        // Barra principal de vida
         GameObject fillObj = CreateUIObject("Health_Fill", trackObj.transform);
         StretchFull(fillObj.GetComponent<RectTransform>());
         healthFillImage = fillObj.AddComponent<Image>();
@@ -146,7 +161,6 @@ public class RaceHUDAndCountdown : MonoBehaviour
         healthFillImage.fillOrigin = (int)Image.OriginHorizontal.Left;
         healthFillImage.color = new Color(0.18f, 0.85f, 0.42f, 1f);
 
-        // Brillo superior sutil estilo glass/arcade
         GameObject glossObj = CreateUIObject("Health_Gloss", trackObj.transform);
         RectTransform glossRect = glossObj.GetComponent<RectTransform>();
         glossRect.anchorMin = new Vector2(0f, 0.52f);
@@ -156,13 +170,11 @@ public class RaceHUDAndCountdown : MonoBehaviour
         Image glossImg = glossObj.AddComponent<Image>();
         glossImg.color = new Color(1f, 1f, 1f, 0.14f);
 
-        // Flash de impacto sobre la barra
         GameObject flashObj = CreateUIObject("Health_DamageFlash", trackObj.transform);
         StretchFull(flashObj.GetComponent<RectTransform>());
         healthFlashImage = flashObj.AddComponent<Image>();
         healthFlashImage.color = new Color(1f, 0.2f, 0.2f, 0f);
 
-        // Texto numérico centrado (ej: "100 / 100")
         GameObject numObj = CreateUIObject("Health_ValueText", trackObj.transform);
         StretchFull(numObj.GetComponent<RectTransform>());
         healthText = numObj.AddComponent<TextMeshProUGUI>();
@@ -173,7 +185,6 @@ public class RaceHUDAndCountdown : MonoBehaviour
         healthText.outlineWidth = 0.22f;
         healthText.outlineColor = new Color(0f, 0f, 0f, 0.85f);
 
-        // 3. Texto central para la cuenta atrás "3, 2, 1, GO!"
         GameObject cdObj = CreateUIObject("Countdown_Text", canvasObj.transform);
         RectTransform cdRect = cdObj.GetComponent<RectTransform>();
         cdRect.anchorMin = new Vector2(0.5f, 0.5f);
@@ -197,14 +208,12 @@ public class RaceHUDAndCountdown : MonoBehaviour
         float maxHp = Mathf.Max(1f, carController.MaxHealth);
         float currentHp = Mathf.Clamp(carController.CurrentHealth, 0f, maxHp);
 
-        // Detectar golpe nuevo para disparar flash rojo
         if (currentHp < lastKnownHealth - 0.01f)
         {
             damageFlashTimer = 0.25f;
         }
         lastKnownHealth = currentHp;
 
-        // Suavizado de barra principal y barra fantasma
         displayedHealth = Mathf.Lerp(displayedHealth, currentHp, Time.deltaTime * 16f);
         if (ghostHealth > displayedHealth)
         {
@@ -219,17 +228,15 @@ public class RaceHUDAndCountdown : MonoBehaviour
         healthFillImage.fillAmount = ratio;
         healthGhostImage.fillAmount = ghostHealth / maxHp;
 
-        // Gradiente dinámico de color según porcentaje de vida
-        Color healthyColor = new Color(0.16f, 0.86f, 0.42f); // Verde esmeralda
-        Color warningColor = new Color(0.98f, 0.78f, 0.14f); // Amarillo ámbar
-        Color dangerColor = new Color(0.92f, 0.20f, 0.22f); // Rojo alerta
+        Color healthyColor = new Color(0.16f, 0.86f, 0.42f);
+        Color warningColor = new Color(0.98f, 0.78f, 0.14f);
+        Color dangerColor = new Color(0.92f, 0.20f, 0.22f);
 
         if (ratio > 0.5f)
             healthFillImage.color = Color.Lerp(warningColor, healthyColor, (ratio - 0.5f) * 2f);
         else
             healthFillImage.color = Color.Lerp(dangerColor, warningColor, ratio * 2f);
 
-        // Flash al recibir daño
         if (damageFlashTimer > 0f)
         {
             damageFlashTimer -= Time.deltaTime;
@@ -248,19 +255,16 @@ public class RaceHUDAndCountdown : MonoBehaviour
     {
         raceStarted = false;
 
-        // Bloquear control del auto durante el 3, 2, 1
-        if (carController != null)
-        {
-            carController.enabled = false;
-        }
+        if (carController != null) carController.enabled = false;
+        if (RaceManager.Instance != null) RaceManager.Instance.enabled = false;
 
         string[] steps = { "3", "2", "1", "GO!" };
         Color[] stepColors =
         {
-            new Color(1f, 0.30f, 0.25f), // 3 - Rojo
-            new Color(1f, 0.68f, 0.15f), // 2 - Naranja
-            new Color(1f, 0.92f, 0.22f), // 1 - Amarillo
-            new Color(0.20f, 0.95f, 0.45f) // GO! - Verde brillante
+            new Color(1f, 0.30f, 0.25f),
+            new Color(1f, 0.68f, 0.15f),
+            new Color(1f, 0.92f, 0.22f),
+            new Color(0.20f, 0.95f, 0.45f)
         };
 
         countdownText.gameObject.SetActive(true);
@@ -271,14 +275,11 @@ public class RaceHUDAndCountdown : MonoBehaviour
             countdownText.text = steps[i];
             Color baseColor = stepColors[i];
 
-            // Apenas aparece "GO!", habilitamos el auto para que pueda acelerar en el acto
             if (isGo)
             {
                 raceStarted = true;
-                if (carController != null)
-                {
-                    carController.enabled = true;
-                }
+                if (carController != null) carController.enabled = true;
+                if (RaceManager.Instance != null) RaceManager.Instance.enabled = true;
             }
 
             float duration = isGo ? stepDuration * 0.85f : stepDuration;
@@ -289,7 +290,6 @@ public class RaceHUDAndCountdown : MonoBehaviour
                 elapsed += Time.deltaTime;
                 float t = Mathf.Clamp01(elapsed / duration);
 
-                // Curva suave: arranca grande y se achica hacia el centro
                 float eased = 1f - Mathf.Pow(1f - t, 2.2f);
                 float currentScale = isGo
                     ? Mathf.Lerp(1.8f, 1.0f, eased)
@@ -297,7 +297,6 @@ public class RaceHUDAndCountdown : MonoBehaviour
 
                 countdownText.transform.localScale = Vector3.one * currentScale;
 
-                // Fade out en el último 30% de cada número
                 float alpha = t < 0.7f ? 1f : Mathf.Lerp(1f, 0f, (t - 0.7f) / 0.3f);
                 countdownText.color = new Color(baseColor.r, baseColor.g, baseColor.b, alpha);
 
