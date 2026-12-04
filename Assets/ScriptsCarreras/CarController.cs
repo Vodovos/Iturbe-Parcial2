@@ -22,6 +22,8 @@ public class CarController : MonoBehaviour
     public float minImpactSpeed = 5f;
     public float damageMultiplier = 2.2f;
     public float hitCooldown = 0.6f;
+    public float MaxHealth => maxHealth;
+    public float CurrentHealth => currentHealth;
 
     private Rigidbody rb;
     private float moveInput;
