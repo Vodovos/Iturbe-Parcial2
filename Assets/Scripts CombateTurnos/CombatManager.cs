@@ -18,9 +18,19 @@ public class CombatManager : MonoBehaviour
     private OverworldEnemy currentEnemyRef;
     private bool hasExtraTurn = false;
 
+    [Header("Escenario de Combate (Estilo Final Fantasy)")]
+    public Transform playerCombatSpot;
+    public Transform enemyCombatSpot;
+    public Transform combatCameraSpot;
+    public float attackDashDuration = 0.2f;
+    public float attackStopDistance = 1.3f;
+
     private Transform mainCamTransform;
     private CameraFollow cameraFollowScript;
     private MonoBehaviour playerMovementScript;
+    private Transform playerTransform;
+    private Vector3 playerOriginalPos;
+    private Quaternion playerOriginalRot;
 
     void Awake()
     {
@@ -59,20 +69,53 @@ public class CombatManager : MonoBehaviour
         GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
         if (playerObj != null)
         {
+            playerTransform = playerObj.transform;
             playerMovementScript = playerObj.GetComponent<PlayerMovement>();
             if (playerMovementScript != null) playerMovementScript.enabled = false;
 
-            if (mainCamTransform != null)
-            {
-                Vector3 midpoint = (playerObj.transform.position + enemy.transform.position) / 2f;
-                mainCamTransform.position = midpoint + new Vector3(0f, 3f, -4f);
-                mainCamTransform.LookAt(midpoint + Vector3.up * 1f);
-            }
+            SetupCombatArena(playerTransform, enemy.transform);
         }
 
         UIManager.Instance.ShowBattleUI(true);
         UpdateUIValues();
         SetPlayerTurn();
+    }
+
+    void SetupCombatArena(Transform player, Transform enemy)
+    {
+        playerOriginalPos = player.position;
+        playerOriginalRot = player.rotation;
+
+        if (playerCombatSpot != null && enemyCombatSpot != null)
+        {
+            CharacterController cc = player.GetComponent<CharacterController>();
+            if (cc != null) cc.enabled = false;
+
+            player.position = playerCombatSpot.position;
+            enemy.position = enemyCombatSpot.position;
+
+            Vector3 lookAtEnemy = new Vector3(enemyCombatSpot.position.x, playerCombatSpot.position.y, enemyCombatSpot.position.z);
+            Vector3 lookAtPlayer = new Vector3(playerCombatSpot.position.x, enemyCombatSpot.position.y, playerCombatSpot.position.z);
+            player.LookAt(lookAtEnemy);
+            enemy.LookAt(lookAtPlayer);
+
+            if (cc != null) cc.enabled = true;
+        }
+
+        if (mainCamTransform != null)
+        {
+            if (combatCameraSpot != null)
+            {
+                mainCamTransform.position = combatCameraSpot.position;
+                mainCamTransform.rotation = combatCameraSpot.rotation;
+            }
+            else
+            {
+                Vector3 midpoint = (player.position + enemy.position) / 2f;
+                mainCamTransform.position = midpoint + new Vector3(0f, 3f, -5.5f);
+                mainCamTransform.LookAt(midpoint + Vector3.up * 1f);
+            }
+        }
     }
 
     void SetPlayerTurn()
@@ -105,7 +148,7 @@ public class CombatManager : MonoBehaviour
 
     IEnumerator PlayerActionRoutine(CombatAction action)
     {
-        yield return new WaitForSeconds(0.4f);
+        yield return new WaitForSeconds(0.2f);
 
         bool hitWeakness = false;
 
@@ -113,39 +156,46 @@ public class CombatManager : MonoBehaviour
         {
             isDefending = true;
             AudioManager.Instance?.PlayShield();
+            UIManager.Instance.SetTurnIndicator("¡Posición defensiva!");
+            yield return new WaitForSeconds(0.5f);
         }
         else
         {
-            switch (action.damageType)
-            {
-                case DamageType.Corte:
-                    AudioManager.Instance?.PlaySlashAttack();
-                    break;
-                case DamageType.Contundente:
-                    AudioManager.Instance?.PlayBluntAttack();
-                    break;
-                case DamageType.Perforante:
-                    AudioManager.Instance?.PlayPierceAttack();
-                    break;
-            }
+            Transform enemyTrans = currentEnemyRef != null ? currentEnemyRef.transform : null;
 
-            int finalDamage = action.baseDamage;
-            if (action.damageType == enemyWeakness)
+            yield return StartCoroutine(PerformAttackLunge(playerTransform, enemyTrans, () =>
             {
-                finalDamage *= 2;
-                hitWeakness = true;
-            }
+                switch (action.damageType)
+                {
+                    case DamageType.Corte:
+                        AudioManager.Instance?.PlaySlashAttack();
+                        break;
+                    case DamageType.Contundente:
+                        AudioManager.Instance?.PlayBluntAttack();
+                        break;
+                    case DamageType.Perforante:
+                        AudioManager.Instance?.PlayPierceAttack();
+                        break;
+                }
 
-            AudioManager.Instance?.PlayEnemyDamaged();
-            if (currentEnemyRef != null)
-            {
-                int flashes = hitWeakness ? 3 : 2;
-                float duration = hitWeakness ? 0.06f : 0.08f;
-                StartCoroutine(FlashRedRoutine(currentEnemyRef.gameObject, flashes, duration));
-            }
+                int finalDamage = action.baseDamage;
+                if (action.damageType == enemyWeakness)
+                {
+                    finalDamage *= 2;
+                    hitWeakness = true;
+                }
 
-            enemyCurrentHP -= finalDamage;
-            UpdateUIValues();
+                AudioManager.Instance?.PlayEnemyDamaged();
+                if (currentEnemyRef != null)
+                {
+                    int flashes = hitWeakness ? 3 : 2;
+                    float duration = hitWeakness ? 0.06f : 0.08f;
+                    StartCoroutine(FlashRedRoutine(currentEnemyRef.gameObject, flashes, duration));
+                }
+
+                enemyCurrentHP -= finalDamage;
+                UpdateUIValues();
+            }));
 
             if (enemyCurrentHP <= 0)
             {
@@ -155,13 +205,13 @@ public class CombatManager : MonoBehaviour
             }
         }
 
-        yield return new WaitForSeconds(0.8f);
+        yield return new WaitForSeconds(0.45f);
 
         if (hitWeakness && !hasExtraTurn)
         {
             hasExtraTurn = true;
             UIManager.Instance.SetTurnIndicator("¡Debilitado! ¡Turno Extra!");
-            yield return new WaitForSeconds(1f);
+            yield return new WaitForSeconds(0.9f);
             SetPlayerTurn();
         }
         else
@@ -173,26 +223,30 @@ public class CombatManager : MonoBehaviour
 
     IEnumerator EnemyTurnRoutine()
     {
-        yield return new WaitForSeconds(1.2f);
+        yield return new WaitForSeconds(0.7f);
 
-        int enemyDamage = 15;
-        if (isDefending)
+        Transform enemyTrans = currentEnemyRef != null ? currentEnemyRef.transform : null;
+
+        yield return StartCoroutine(PerformAttackLunge(enemyTrans, playerTransform, () =>
         {
-            enemyDamage /= 2;
-            isDefending = false;
-        }
+            int finalEnemyDamage = enemyDamage;
+            if (isDefending)
+            {
+                finalEnemyDamage /= 2;
+                isDefending = false;
+            }
 
-        AudioManager.Instance?.PlayPlayerDamaged();
-        GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
-        if (playerObj != null)
-        {
-            StartCoroutine(FlashRedRoutine(playerObj));
-        }
+            AudioManager.Instance?.PlayPlayerDamaged();
+            if (playerTransform != null)
+            {
+                StartCoroutine(FlashRedRoutine(playerTransform.gameObject));
+            }
 
-        GameManager.Instance.currentHP -= enemyDamage;
-        UpdateUIValues();
+            GameManager.Instance.currentHP -= finalEnemyDamage;
+            UpdateUIValues();
+        }));
 
-        yield return new WaitForSeconds(0.8f);
+        yield return new WaitForSeconds(0.5f);
 
         if (GameManager.Instance.currentHP <= 0)
         {
@@ -204,10 +258,66 @@ public class CombatManager : MonoBehaviour
         SetPlayerTurn();
     }
 
+    IEnumerator PerformAttackLunge(Transform attacker, Transform defender, System.Action onImpact)
+    {
+        if (attacker == null || defender == null)
+        {
+            onImpact?.Invoke();
+            yield break;
+        }
+
+        CharacterController cc = attacker.GetComponent<CharacterController>();
+        bool hadCC = cc != null && cc.enabled;
+        if (hadCC) cc.enabled = false;
+
+        Vector3 startPos = attacker.position;
+        Vector3 dir = defender.position - startPos;
+        dir.y = 0f;
+        if (dir.sqrMagnitude > 0.001f) dir.Normalize();
+
+        Vector3 targetPos = defender.position - dir * attackStopDistance;
+        targetPos.y = startPos.y;
+
+        float elapsed = 0f;
+        while (elapsed < attackDashDuration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.SmoothStep(0f, 1f, elapsed / attackDashDuration);
+            attacker.position = Vector3.Lerp(startPos, targetPos, t);
+            yield return null;
+        }
+
+        onImpact?.Invoke();
+        yield return new WaitForSeconds(0.14f);
+
+        elapsed = 0f;
+        while (elapsed < attackDashDuration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.SmoothStep(0f, 1f, elapsed / attackDashDuration);
+            attacker.position = Vector3.Lerp(targetPos, startPos, t);
+            yield return null;
+        }
+
+        attacker.position = startPos;
+        if (hadCC) cc.enabled = true;
+    }
+
     void EndCombat(bool playerWon)
     {
         currentState = CombatState.Exploration;
         UIManager.Instance.ShowBattleUI(false);
+
+        if (playerTransform != null && playerCombatSpot != null)
+        {
+            CharacterController cc = playerTransform.GetComponent<CharacterController>();
+            if (cc != null) cc.enabled = false;
+
+            playerTransform.position = playerOriginalPos;
+            playerTransform.rotation = playerOriginalRot;
+
+            if (cc != null) cc.enabled = true;
+        }
 
         if (cameraFollowScript != null)
         {
@@ -219,7 +329,7 @@ public class CombatManager : MonoBehaviour
             playerMovementScript.enabled = true;
         }
 
-        if (playerWon)
+        if (playerWon && currentEnemyRef != null)
         {
             currentEnemyRef.Defeated();
             GameManager.Instance.RegisterEnemyDefeated();
