@@ -23,6 +23,10 @@ public class UIManager : MonoBehaviour
     public Slider enemyHealthSlider;
     public TMP_Text turnIndicatorText;
 
+    private CombatHealthBarUI playerCodeBar;
+    private CombatHealthBarUI enemyCodeBar;
+    private bool isFirstCombatSync = true;
+
     void Awake()
     {
         Instance = this;
@@ -30,6 +34,17 @@ public class UIManager : MonoBehaviour
 
     void Start()
     {
+        // Ocultar los Sliders viejos si estaban en escena
+        if (playerHealthSlider != null) playerHealthSlider.gameObject.SetActive(false);
+        if (enemyHealthSlider != null) enemyHealthSlider.gameObject.SetActive(false);
+
+        // Generar las barras de vida por código con feedback visual
+        if (hudCombateContainer != null)
+        {
+            playerCodeBar = CombatHealthBarUI.Create(hudCombateContainer.transform, "Mago", false);
+            enemyCodeBar = CombatHealthBarUI.Create(hudCombateContainer.transform, "Alien", true);
+        }
+
         if (battleMenuPanel != null) battleMenuPanel.SetActive(false);
         if (hudCombateContainer != null) hudCombateContainer.SetActive(false);
         if (victoryPanel != null) victoryPanel.SetActive(false);
@@ -41,20 +56,26 @@ public class UIManager : MonoBehaviour
         if (battleMenuPanel != null) battleMenuPanel.SetActive(show);
         if (hudCombateContainer != null) hudCombateContainer.SetActive(show);
 
-        if (show && firstBattleButton != null && EventSystem.current != null)
+        if (show)
         {
-            EventSystem.current.SetSelectedGameObject(null);
-            EventSystem.current.SetSelectedGameObject(firstBattleButton);
+            isFirstCombatSync = true;
+            if (firstBattleButton != null && EventSystem.current != null)
+            {
+                EventSystem.current.SetSelectedGameObject(null);
+                EventSystem.current.SetSelectedGameObject(firstBattleButton);
+            }
         }
     }
 
     public void UpdateHealthBars(int playerHP, int playerMaxHP, int enemyHP, int enemyMaxHP)
     {
-        if (playerHealthSlider != null)
-            playerHealthSlider.value = (float)playerHP / playerMaxHP;
+        if (playerCodeBar != null)
+            playerCodeBar.SetHP(playerHP, playerMaxHP, isFirstCombatSync);
 
-        if (enemyHealthSlider != null)
-            enemyHealthSlider.value = (float)enemyHP / enemyMaxHP;
+        if (enemyCodeBar != null)
+            enemyCodeBar.SetHP(enemyHP, enemyMaxHP, isFirstCombatSync);
+
+        isFirstCombatSync = false;
     }
 
     public void SetTurnIndicator(string message)
