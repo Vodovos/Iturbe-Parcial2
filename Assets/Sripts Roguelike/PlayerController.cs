@@ -32,6 +32,7 @@ public class PlayerController : MonoBehaviour
     public static event Action OnPlayerDamaged;
 
     private Rigidbody rb;
+    private DamageFlash damageFlash;
     private Vector3 moveInput;
     private Vector3 aimDirection;
     private float nextFireTime;
@@ -45,6 +46,8 @@ public class PlayerController : MonoBehaviour
 
         rb.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
         rb.useGravity = true;
+        damageFlash = GetComponent<DamageFlash>();
+        if (damageFlash == null) damageFlash = gameObject.AddComponent<DamageFlash>();
     }
 
     void Start()
@@ -177,8 +180,8 @@ public class PlayerController : MonoBehaviour
         CurrentHealth = Mathf.Max(0f, CurrentHealth - amount);
         OnHealthChanged?.Invoke(CurrentHealth, CurrentMaxHealth);
         OnPlayerDamaged?.Invoke();
-
-        if (CurrentHealth <= 0f)
+        if (damageFlash != null) damageFlash.TriggerFlash(3, 0.06f);
+        if (CurrentHealth <= 0f) 
         {
             Die();
         }

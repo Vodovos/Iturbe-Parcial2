@@ -183,15 +183,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.9339623, g: 0.057271298, b: 0.057271298, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10907, guid: 0000000000000000f000000000000000, type: 0}
-  m_Type: 1
+  m_Sprite: {fileID: 21300000, guid: ac1f327794007c643885546c37d87f39, type: 3}
+  m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -966,6 +966,7 @@ MonoBehaviour:
   sfxParam: SFXVolume
   musicSource: {fileID: 1146630089}
   sfxSource: {fileID: 1146630088}
+  engineLoopSource: {fileID: 0}
   gameplayMusic: {fileID: 8300000, guid: 5d2b2cbfb032af44a92025bea70cd221, type: 3}
   shootClip: {fileID: 8300000, guid: d8679d34dc1085d459cc498c77cffa1d, type: 3}
   playerHitClip: {fileID: 8300000, guid: 7e8778a1a61904d43a10eeeaffdd89c3, type: 3}
@@ -973,6 +974,15 @@ MonoBehaviour:
   roundStartClip: {fileID: 0}
   victoryClip: {fileID: 8300000, guid: 5107cd5c9ad09c441b4cf668a0cc2f65, type: 3}
   uiClickClip: {fileID: 8300000, guid: 8ca5f9546a2ca94429d1be7ad5fef302, type: 3}
+  enemyHitClip: {fileID: 0}
+  shieldClip: {fileID: 0}
+  slashAttackClip: {fileID: 0}
+  bluntAttackClip: {fileID: 0}
+  pierceAttackClip: {fileID: 0}
+  engineLoopClip: {fileID: 0}
+  countdownBeepClip: {fileID: 0}
+  raceGoClip: {fileID: 0}
+  crashClip: {fileID: 0}
 --- !u!4 &1146630091
 Transform:
   m_ObjectHideFlags: 0
@@ -1626,6 +1636,30 @@ PrefabInstance:
     - target: {fileID: 1753365653271193344, guid: fd91c8ac6f7db6147a047ca79c7154e2, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1931139303744000847, guid: fd91c8ac6f7db6147a047ca79c7154e2, type: 3}
+      propertyPath: m_Type
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1931139303744000847, guid: fd91c8ac6f7db6147a047ca79c7154e2, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: 21300000, guid: ac1f327794007c643885546c37d87f39, type: 3}
+    - target: {fileID: 1931139303744000847, guid: fd91c8ac6f7db6147a047ca79c7154e2, type: 3}
+      propertyPath: m_Color.a
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1931139303744000847, guid: fd91c8ac6f7db6147a047ca79c7154e2, type: 3}
+      propertyPath: m_Color.b
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1931139303744000847, guid: fd91c8ac6f7db6147a047ca79c7154e2, type: 3}
+      propertyPath: m_Color.g
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1931139303744000847, guid: fd91c8ac6f7db6147a047ca79c7154e2, type: 3}
+      propertyPath: m_Color.r
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3738654511057489492, guid: fd91c8ac6f7db6147a047ca79c7154e2, type: 3}
       propertyPath: m_AnchorMax.y

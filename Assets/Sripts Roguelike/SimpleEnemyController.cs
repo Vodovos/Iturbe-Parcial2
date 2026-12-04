@@ -14,11 +14,15 @@ public class SimpleEnemyController : MonoBehaviour
     private float nextFireTime;
     private Transform playerTransform;
     private NavMeshAgent agent;
+    private DamageFlash damageFlash;
 
     void Awake()
     {
         agent = GetComponent<NavMeshAgent>();
         agent.updateRotation = false; // Rotamos manualmente para mirar al jugador al disparar
+
+        damageFlash = GetComponent<DamageFlash>();
+        if (damageFlash == null) damageFlash = gameObject.AddComponent<DamageFlash>();
 
         GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
         if (playerObj != null)
@@ -37,6 +41,11 @@ public class SimpleEnemyController : MonoBehaviour
         if (data.overrideMaterial != null && TryGetComponent<MeshRenderer>(out var mesh))
         {
             mesh.material = data.overrideMaterial;
+        }
+
+        if (damageFlash != null)
+        {
+            damageFlash.CacheMaterials();
         }
     }
 
@@ -104,6 +113,12 @@ public class SimpleEnemyController : MonoBehaviour
     public void TakeDamage(float amount)
     {
         currentHealth -= amount;
+
+        if (currentHealth > 0f && damageFlash != null)
+        {
+            damageFlash.TriggerFlash(2, 0.05f);
+        }
+
         if (currentHealth <= 0f)
         {
             Destroy(gameObject);
