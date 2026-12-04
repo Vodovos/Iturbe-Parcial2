@@ -925973,7 +925973,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 62a3994a2b5b80e48a9991becd0a0a22, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RaceManager
-  timeLimitSeconds: 200
+  timeLimitSeconds: 30
   totalCheckpoints: 3
   remainingTime: 0
   currentCheckpointIndex: 0
