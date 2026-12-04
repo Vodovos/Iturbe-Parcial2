@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CombatAction
   actionName: Contundente
   damageType: 1
-  baseDamage: 7
+  baseDamage: 8
   isDefense: 0

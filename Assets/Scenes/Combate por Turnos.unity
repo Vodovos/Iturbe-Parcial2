@@ -60508,9 +60508,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CombatManager
   currentState: 0
   enemyWeakness: 0
-  enemyMaxHP: 65
+  enemyMaxHP: 60
   enemyCurrentHP: 0
-  enemyDamage: 20
+  enemyDamage: 15
   playerCombatSpot: {fileID: 1392465351}
   enemyCombatSpot: {fileID: 1873999515}
   combatCameraSpot: {fileID: 1168064823}

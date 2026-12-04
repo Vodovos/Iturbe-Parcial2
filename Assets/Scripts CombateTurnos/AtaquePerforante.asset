@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CombatAction
   actionName: Perforante
   damageType: 2
-  baseDamage: 5
+  baseDamage: 6
   isDefense: 0
