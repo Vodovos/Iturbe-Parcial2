@@ -4,6 +4,9 @@ using UnityEngine.InputSystem;
 [RequireComponent(typeof(Rigidbody))]
 public class CarController : MonoBehaviour
 {
+    [Header("Configuración ScriptableObject")]
+    public CarConfigSO carConfig;
+
     [Header("Motor y Velocidad")]
     public float accelerationForce = 28f;
     public float reverseForce = 16f;
@@ -35,7 +38,38 @@ public class CarController : MonoBehaviour
     {
         rb = GetComponent<Rigidbody>();
         rb.centerOfMass = new Vector3(0f, -0.45f, 0f);
+
+        if (carConfig != null)
+        {
+            ApplyConfig(carConfig);
+        }
+        else
+        {
+            currentHealth = maxHealth;
+        }
+    }
+
+    public void ApplyConfig(CarConfigSO config)
+    {
+        if (config == null) return;
+
+        carConfig = config;
+        accelerationForce = config.accelerationForce;
+        reverseForce = config.reverseForce;
+        maxSpeed = config.maxSpeed;
+        brakeForce = config.brakeForce;
+        naturalDrag = config.naturalDrag;
+
+        turnSpeed = config.turnSpeed;
+        lateralGrip = config.lateralGrip;
+
+        maxHealth = Mathf.RoundToInt(config.maxHealth);
         currentHealth = maxHealth;
+        minImpactSpeed = config.minImpactSpeed;
+        damageMultiplier = config.damageMultiplier;
+        hitCooldown = config.hitCooldown;
+
+        RaceUIManager.Instance?.UpdateHealth(currentHealth, maxHealth);
     }
 
     void Start()

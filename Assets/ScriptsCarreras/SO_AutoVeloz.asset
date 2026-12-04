@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6a660a8317e47cc4aa034ff62f3efce8, type: 3}
+  m_Name: SO_AutoVeloz
+  m_EditorClassIdentifier: Assembly-CSharp::CarConfigSO
+  configName: Equilibrado
+  description: Balance ideal entre velocidad punta, giro y resistencia.
+  bodyTint: {r: 1, g: 1, b: 1, a: 1}
+  accelerationForce: 36
+  reverseForce: 16
+  maxSpeed: 42
+  brakeForce: 35
+  naturalDrag: 0.985
+  turnSpeed: 125
+  lateralGrip: 0.93
+  maxHealth: 70
+  minImpactSpeed: 5
+  damageMultiplier: 3
+  hitCooldown: 0.6
