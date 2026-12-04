@@ -34,6 +34,9 @@ public class CarController : MonoBehaviour
     private bool isBraking;
     private float lastHitTime = -10f;
 
+    private Vector3 wallNormal = Vector3.zero;
+    private bool touchingWall = false;
+
     void Awake()
     {
         rb = GetComponent<Rigidbody>();
@@ -119,6 +122,9 @@ public class CarController : MonoBehaviour
         ApplyEngine();
         ApplySteering();
         ApplyLateralInertia();
+
+        touchingWall = false;
+        wallNormal = Vector3.zero;
     }
 
     void ApplyEngine()
@@ -131,13 +137,20 @@ public class CarController : MonoBehaviour
             return;
         }
 
+        Vector3 driveDir = transform.forward;
+
+        if (touchingWall && wallNormal.sqrMagnitude > 0.001f)
+        {
+            driveDir = Vector3.ProjectOnPlane(driveDir, wallNormal).normalized;
+        }
+
         if (moveInput > 0f && forwardSpeed < maxSpeed)
         {
-            rb.AddForce(transform.forward * (moveInput * accelerationForce), ForceMode.Acceleration);
+            rb.AddForce(driveDir * (moveInput * accelerationForce), ForceMode.Acceleration);
         }
         else if (moveInput < 0f && forwardSpeed > -maxSpeed * 0.5f)
         {
-            rb.AddForce(transform.forward * (moveInput * reverseForce), ForceMode.Acceleration);
+            rb.AddForce(driveDir * (moveInput * reverseForce), ForceMode.Acceleration);
         }
         else
         {
@@ -155,8 +168,8 @@ public class CarController : MonoBehaviour
         float reverseSign = forwardSpeed >= 0f ? 1f : -1f;
         float turnAmount = steerInput * turnSpeed * speedFactor * reverseSign * Time.fixedDeltaTime;
 
-        Quaternion turnRotation = Quaternion.Euler(0f, turnAmount, 0f);
-        rb.MoveRotation(rb.rotation * turnRotation);
+        rb.angularVelocity = Vector3.zero;
+        transform.Rotate(0f, turnAmount, 0f, Space.World);
     }
 
     void ApplyLateralInertia()
@@ -171,17 +184,50 @@ public class CarController : MonoBehaviour
     void OnCollisionEnter(Collision collision)
     {
         if (RaceManager.Instance != null && RaceManager.Instance.isRaceFinished) return;
+        if (collision.contactCount == 0) return;
+
+        ContactPoint contact = collision.GetContact(0);
+
+        // Si la superficie apunta hacia arriba (suelo), ignorar
+        if (contact.normal.y > 0.5f) return;
+
+        // Despegar levemente en horizontal al primer contacto con el muro
+        Vector3 pushOut = new Vector3(contact.normal.x, 0f, contact.normal.z).normalized;
+        if (pushOut.sqrMagnitude > 0.001f)
+        {
+            rb.position += pushOut * 0.06f;
+        }
+
         if (Time.time - lastHitTime < hitCooldown) return;
 
-        if (collision.gameObject.CompareTag("Ground")) return;
+        // Si es una pared vertical, calcular solo el impacto perpendicular contra el muro
+        float normalImpact = Mathf.Abs(Vector3.Dot(collision.relativeVelocity, contact.normal));
 
-        float impactForce = collision.relativeVelocity.magnitude;
-        if (impactForce >= minImpactSpeed)
+        if (normalImpact >= minImpactSpeed)
         {
             lastHitTime = Time.time;
-            int damage = Mathf.RoundToInt((impactForce - minImpactSpeed + 3f) * damageMultiplier);
+            int damage = Mathf.RoundToInt((normalImpact - minImpactSpeed + 3f) * damageMultiplier);
             damage = Mathf.Clamp(damage, 5, 45);
             TakeDamage(damage);
+        }
+    }
+
+    void OnCollisionStay(Collision collision)
+    {
+        if (RaceManager.Instance != null && RaceManager.Instance.isRaceFinished) return;
+        if (collision.contactCount == 0) return;
+
+        ContactPoint contact = collision.GetContact(0);
+
+        // Ignorar el suelo
+        if (contact.normal.y > 0.5f) return;
+
+        Vector3 pushOut = new Vector3(contact.normal.x, 0f, contact.normal.z).normalized;
+        if (pushOut.sqrMagnitude > 0.001f)
+        {
+            touchingWall = true;
+            wallNormal = pushOut;
+            rb.position += pushOut * 0.05f;
         }
     }
 
